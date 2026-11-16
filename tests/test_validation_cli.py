@@ -49,7 +49,7 @@ class ValidationCliTests(unittest.TestCase):
             "quarantined": [
                 {"event": None, "errors": ["Event must be a JSON object"]},
                 {"event": invalid, "errors": [
-                    "timestamp_ms must be a non-negative integer",
+                    "timestamp_ms must be a non-negative 64-bit integer",
                 ]},
             ],
         })
@@ -89,6 +89,28 @@ class ValidationCliTests(unittest.TestCase):
             "quarantined": [{
                 "event": duplicate,
                 "errors": ["Duplicate event_id in batch"],
+            }],
+        })
+
+    def test_timestamp_outside_signed_64_bit_range_is_quarantined(self):
+        event = {
+            "event_id": "synthetic_1",
+            "event_type": "CREATE",
+            "source_system": "synthetic_source",
+            "payload": {},
+            "timestamp_ms": 2**63,
+        }
+
+        result = self.run_document(json.dumps([event]))
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "valid_events": [],
+            "quarantined": [{
+                "event": event,
+                "errors": [
+                    "timestamp_ms must be a non-negative 64-bit integer",
+                ],
             }],
         })
 

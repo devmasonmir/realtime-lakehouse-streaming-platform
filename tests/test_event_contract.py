@@ -33,8 +33,18 @@ class EventContractTests(unittest.TestCase):
                     StreamDataQualityValidator.validate_event(
                         {**self.event, "timestamp_ms": value}
                     ),
-                    (False, ["timestamp_ms must be a non-negative integer"]),
+                    (False, ["timestamp_ms must be a non-negative 64-bit integer"]),
                 )
+
+    def test_timestamp_rejects_values_above_signed_64_bit_range(self):
+        value = StreamDataQualityValidator.MAX_TIMESTAMP_MS + 1
+
+        self.assertEqual(
+            StreamDataQualityValidator.validate_event(
+                {**self.event, "timestamp_ms": value}
+            ),
+            (False, ["timestamp_ms must be a non-negative 64-bit integer"]),
+        )
 
     def test_optional_delete_flag_requires_a_boolean(self):
         for value in (None, 0, 1, "false", [], {}):
@@ -47,7 +57,11 @@ class EventContractTests(unittest.TestCase):
                 )
 
     def test_valid_boundaries_and_additional_fields_are_preserved(self):
-        for timestamp in (0, 1720000000000):
+        for timestamp in (
+            0,
+            1720000000000,
+            StreamDataQualityValidator.MAX_TIMESTAMP_MS,
+        ):
             for flag in ({}, {"is_deleted": False}, {"is_deleted": True}):
                 with self.subTest(timestamp=timestamp, flag=flag):
                     event = {
@@ -84,7 +98,7 @@ class EventContractTests(unittest.TestCase):
         self.assertIs(valid[0], self.event)
         self.assertEqual(quarantined, [(bad, [
             "event_type must be a non-empty string",
-            "timestamp_ms must be a non-negative integer",
+            "timestamp_ms must be a non-negative 64-bit integer",
         ])])
         self.assertIs(quarantined[0][0], bad)
         self.assertEqual(events, original)

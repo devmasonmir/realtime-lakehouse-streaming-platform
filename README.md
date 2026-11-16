@@ -105,10 +105,11 @@ events. An invalid record does not reserve its ID, so a later valid record can
 still be accepted.
 Object checks require non-null required fields and a JSON object payload.
 `event_id`, `event_type`, and `source_system` must be non-blank strings.
-`timestamp_ms` must be a non-negative integer (not a boolean, float, or numeric
-string). Optional `is_deleted` must be a boolean when present. Extra fields are
-preserved; payload contents and event type names are not restricted. This helper
-does not write quarantine records to storage.
+`timestamp_ms` must be a non-negative signed 64-bit integer (not a boolean,
+float, numeric string, or an integer above `2^63 - 1`), matching downstream
+lakehouse integer storage. Optional `is_deleted` must be a boolean when present.
+Extra fields are preserved; payload contents and event type names are not
+restricted. This helper does not write quarantine records to storage.
 
 ### Offline command-line demo
 

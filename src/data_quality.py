@@ -5,6 +5,7 @@ from typing import Any, Tuple, List
 class StreamDataQualityValidator:
     REQUIRED_FIELDS = ["event_id", "event_type", "source_system", "payload", "timestamp_ms"]
     STRING_FIELDS = ("event_id", "event_type", "source_system")
+    MAX_TIMESTAMP_MS = 2**63 - 1
 
     @classmethod
     def validate_event(cls, event: Any) -> Tuple[bool, List[str]]:
@@ -25,9 +26,11 @@ class StreamDataQualityValidator:
         timestamp = event.get("timestamp_ms")
         # bool is an int subclass in Python, but not a JSON integer timestamp.
         if timestamp is not None and (
-            type(timestamp) is not int or timestamp < 0
+            type(timestamp) is not int
+            or timestamp < 0
+            or timestamp > cls.MAX_TIMESTAMP_MS
         ):
-            errors.append("timestamp_ms must be a non-negative integer")
+            errors.append("timestamp_ms must be a non-negative 64-bit integer")
 
         if "is_deleted" in event and not isinstance(event["is_deleted"], bool):
             errors.append("is_deleted must be a boolean")
