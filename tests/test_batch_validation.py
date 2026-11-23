@@ -8,6 +8,13 @@ from src.streaming_pipeline import process_event_batch
 
 
 class BatchValidationTests(unittest.TestCase):
+    def test_batch_container_must_be_a_list(self):
+        for events in (None, {}, (), "synthetic-events", 1):
+            with self.subTest(events=events), self.assertRaisesRegex(
+                TypeError, "events must be a list"
+            ):
+                process_event_batch(events)
+
     def test_non_object_json_values_are_rejected(self):
         for event in (None, [], ["event_id"], "event_id", 42, 1.5, True):
             with self.subTest(event=event):

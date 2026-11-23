@@ -6,6 +6,10 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 def process_event_batch(events: list):
+    """Validate one decoded JSON array while preserving record objects."""
+    if not isinstance(events, list):
+        raise TypeError("events must be a list")
+
     logger.info("Processing event batch of size: " + str(len(events)))
     valid_events = []
     quarantined = []

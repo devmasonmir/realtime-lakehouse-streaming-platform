@@ -95,6 +95,8 @@ python -m unittest discover -s tests -v
 
 `process_event_batch` accepts a list of decoded JSON values and returns
 `(valid_events, quarantined)`. Each quarantine entry is `(original_value, errors)`.
+Non-list batch containers raise `TypeError` before records are processed, preventing
+mappings, tuples, and strings from being mistaken for event arrays.
 Non-object records (including `null`, arrays, strings, numbers, and booleans) are
 quarantined with `Event must be a JSON object`, so later valid records still run.
 The helper preserves input records and their order within each output group.
