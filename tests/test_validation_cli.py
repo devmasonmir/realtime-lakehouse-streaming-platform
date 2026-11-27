@@ -138,6 +138,20 @@ class ValidationCliTests(unittest.TestCase):
                 self.assertIn("Unable to read event batch", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
 
+    def test_duplicate_object_keys_are_rejected(self):
+        documents = (
+            '[{"event_id": "synthetic-1", "event_id": "synthetic-2"}]',
+            '[{"payload": {"amount": 1, "amount": 2}}]',
+        )
+        for text in documents:
+            with self.subTest(text=text):
+                result = self.run_document(text)
+
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("Duplicate JSON object key", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
     def test_non_finite_json_constants_are_rejected(self):
         for value in ("NaN", "Infinity", "-Infinity"):
             with self.subTest(value=value):

@@ -20,6 +20,16 @@ def parse_finite_float(value):
     return number
 
 
+def reject_duplicate_keys(pairs):
+    """Reject ambiguous JSON objects instead of keeping their final value."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON object key: " + key)
+        result[key] = value
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="UTF-8 JSON array of events")
@@ -30,6 +40,7 @@ def main(argv=None):
             events = json.load(
                 source, parse_constant=reject_non_finite,
                 parse_float=parse_finite_float,
+                object_pairs_hook=reject_duplicate_keys,
             )
     except (OSError, UnicodeError, ValueError) as error:
         print("Unable to read event batch: " + str(error), file=sys.stderr)

@@ -128,8 +128,8 @@ and `quarantined` arrays to stdout. Each quarantine entry contains the original
 redirected to a report file. Input files are never modified. Exit codes are `0`
 for an entirely valid batch (including an empty array), `1` when any records are
 quarantined, and `2` for unreadable files, malformed JSON, non-array input, or
-non-finite JSON constants (`NaN`/`Infinity`) or floating-point overflow.
-Invalid input produces no report.
+duplicate object keys, non-finite JSON constants (`NaN`/`Infinity`), or
+floating-point overflow. Invalid input produces no report.
 Use synthetic data: the report includes the original record contents. This is
 an offline contract-validation demo, not a Kafka/Spark or Delta Lake integration
 test; it loads the whole array into memory. Duplicate detection is limited to
