@@ -93,6 +93,11 @@ python -m unittest discover -s tests -v
 
 ## Local batch validation
 
+The synthetic `generate_cdc_event` helper accepts INSERT, UPDATE, and DELETE
+operations. It trims and uppercases operation input, rejects unsupported values,
+and sets `is_deleted` only for normalized DELETE events. This prevents example
+producers from silently emitting an unknown CDC operation.
+
 `process_event_batch` accepts a list of decoded JSON values and returns
 `(valid_events, quarantined)`. Each quarantine entry is `(original_value, errors)`.
 Non-list batch containers raise `TypeError` before records are processed, preventing
