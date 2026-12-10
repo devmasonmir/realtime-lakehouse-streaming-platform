@@ -56,6 +56,63 @@ class EventContractTests(unittest.TestCase):
                     (False, ["is_deleted must be a boolean"]),
                 )
 
+    def test_cdc_operation_must_be_a_canonical_supported_string(self):
+        for operation in (None, False, 1, "", "delete", " DELETE ", "UPSERT"):
+            with self.subTest(operation=operation):
+                event = {**self.event, "payload": {"op": operation}}
+                self.assertEqual(
+                    StreamDataQualityValidator.validate_event(event),
+                    (False, [
+                        "payload.op must be one of: DELETE, INSERT, UPDATE",
+                    ]),
+                )
+
+    def test_cdc_operation_and_delete_flag_must_agree(self):
+        valid_cases = (
+            ({"op": "INSERT"}, {}),
+            ({"op": "UPDATE"}, {"is_deleted": False}),
+            ({"op": "DELETE"}, {"is_deleted": True}),
+        )
+        for payload, flag in valid_cases:
+            with self.subTest(payload=payload, flag=flag):
+                event = {**self.event, "payload": payload, **flag}
+                original = copy.deepcopy(event)
+                self.assertEqual(
+                    StreamDataQualityValidator.validate_event(event),
+                    (True, []),
+                )
+                self.assertEqual(event, original)
+
+        invalid_cases = (
+            ({"op": "DELETE"}, {},
+             "is_deleted must be true when payload.op is DELETE"),
+            ({"op": "DELETE"}, {"is_deleted": False},
+             "is_deleted must be true when payload.op is DELETE"),
+            ({"op": "INSERT"}, {"is_deleted": True},
+             "is_deleted must be false when payload.op is INSERT or UPDATE"),
+            ({"op": "UPDATE"}, {"is_deleted": True},
+             "is_deleted must be false when payload.op is INSERT or UPDATE"),
+        )
+        for payload, flag, error in invalid_cases:
+            with self.subTest(payload=payload, flag=flag):
+                event = {**self.event, "payload": payload, **flag}
+                self.assertEqual(
+                    StreamDataQualityValidator.validate_event(event),
+                    (False, [error]),
+                )
+
+    def test_invalid_delete_flag_type_does_not_duplicate_diagnostics(self):
+        event = {
+            **self.event,
+            "payload": {"op": "DELETE"},
+            "is_deleted": "true",
+        }
+
+        self.assertEqual(
+            StreamDataQualityValidator.validate_event(event),
+            (False, ["is_deleted must be a boolean"]),
+        )
+
     def test_valid_boundaries_and_additional_fields_are_preserved(self):
         for timestamp in (
             0,
@@ -102,7 +159,6 @@ class EventContractTests(unittest.TestCase):
         ])])
         self.assertIs(quarantined[0][0], bad)
         self.assertEqual(events, original)
-
 
     def test_duplicate_event_ids_quarantine_later_valid_records(self):
         first = {**self.event, "payload": {"sequence": 1}}

@@ -115,6 +115,10 @@ Object checks require non-null required fields and a JSON object payload.
 `timestamp_ms` must be a non-negative signed 64-bit integer (not a boolean,
 float, numeric string, or an integer above `2^63 - 1`), matching downstream
 lakehouse integer storage. Optional `is_deleted` must be a boolean when present.
+When `payload.op` is present, it must be the canonical `INSERT`, `UPDATE`, or
+`DELETE` value. DELETE events must set `is_deleted` to `true`, while INSERT and
+UPDATE events must omit the flag or set it to `false`; contradictory records are
+quarantined before downstream lakehouse processing.
 Extra fields are preserved; payload contents and event type names are not
 restricted. This helper does not write quarantine records to storage.
 
