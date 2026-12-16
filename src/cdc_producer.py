@@ -8,6 +8,11 @@ VALID_OPERATIONS = frozenset({"INSERT", "UPDATE", "DELETE"})
 
 
 def generate_cdc_event(entity_id: str, op: str = "INSERT") -> dict:
+    if not isinstance(entity_id, str):
+        raise TypeError("entity_id must be a string")
+    normalized_entity_id = entity_id.strip()
+    if not normalized_entity_id:
+        raise ValueError("entity_id must be a non-empty string")
 
     if not isinstance(op, str):
         raise TypeError("op must be a string")
@@ -21,7 +26,7 @@ def generate_cdc_event(entity_id: str, op: str = "INSERT") -> dict:
         "event_type": "ORDER_STATUS_CHANGED",
         "source_system": "order_service_pg",
         "payload": {
-            "order_id": entity_id,
+            "order_id": normalized_entity_id,
             "status": "SHIPPED",
             "amount": 189.50,
             "op": normalized_op

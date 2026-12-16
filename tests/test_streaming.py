@@ -24,6 +24,29 @@ class StreamingSmokeTests(unittest.TestCase):
             (True, []),
         )
 
+    def test_generated_event_normalizes_entity_id_whitespace(self):
+        event = generate_cdc_event(" \tsynthetic_order_103\n")
+
+        self.assertEqual(event["payload"]["order_id"], "synthetic_order_103")
+        self.assertEqual(
+            StreamDataQualityValidator.validate_event(event),
+            (True, []),
+        )
+
+    def test_generated_event_rejects_blank_entity_ids(self):
+        for entity_id in ("", "   ", "\t\n"):
+            with self.subTest(entity_id=entity_id), self.assertRaisesRegex(
+                ValueError, "entity_id must be a non-empty string"
+            ):
+                generate_cdc_event(entity_id)
+
+    def test_generated_event_rejects_non_string_entity_ids(self):
+        for entity_id in (None, 1, False, [], {}):
+            with self.subTest(entity_id=entity_id), self.assertRaisesRegex(
+                TypeError, "entity_id must be a string"
+            ):
+                generate_cdc_event(entity_id)
+
     def test_generated_event_rejects_unsupported_string_operations(self):
         for operation in ("", "  ", "UPSERT", "CREATE"):
             with self.subTest(operation=operation), self.assertRaisesRegex(
