@@ -89,6 +89,9 @@ pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
+GitHub Actions runs the dependency-free compilation and regression suite on
+Python 3.10 and 3.12 with read-only repository content permissions.
+
 ---
 
 ## Local batch validation
